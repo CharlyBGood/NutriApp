@@ -31,8 +31,10 @@ export default function MealHistory() {
   const [isGeneratingImage, setIsGeneratingImage] = useState(false)
   const [shareMode, setShareMode] = useState<"share" | "download" | null>(null)
   const { toast } = useToast()
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    setMounted(true)
     loadMeals()
   }, [])
 
@@ -186,7 +188,7 @@ export default function MealHistory() {
 
         toast({
           title: "Imagen guardada",
-          description: "La imagen se ha guardado en tu dispositivo",
+          description: "La imagen se ha guardada en tu dispositivo",
         })
       }
     } catch (error) {
@@ -224,6 +226,16 @@ export default function MealHistory() {
 
   const handleRefresh = () => {
     loadMeals()
+  }
+
+  if (!mounted) {
+    // Return a placeholder with the same structure to prevent hydration mismatch
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-4">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mb-4"></div>
+        <p className="text-neutral-500">Cargando historial...</p>
+      </div>
+    )
   }
 
   if (loading) {
@@ -277,36 +289,41 @@ export default function MealHistory() {
           </div>
 
           {meals.map((meal) => {
-            const date = meal.created_at ? parseISO(meal.created_at) : new Date()
-            const formattedDate = format(date, "EEEE, d 'de' MMMM", { locale: es })
-            const formattedTime = format(date, "HH:mm")
+            // Only format dates on the client side after mounting
+            let formattedDate = ""
+            let formattedTime = ""
+
+            if (mounted && meal.created_at) {
+              const date = parseISO(meal.created_at)
+              formattedDate = format(date, "EEEE, d 'de' MMMM", { locale: es })
+              formattedTime = format(date, "HH:mm")
+            }
 
             return (
-              <Card key={meal.id} className="overflow-hidden">
+              <Card key={meal.id} className="overflow-hidden shadow-sm w-full max-w-md mx-auto">
                 {meal.photo_url && (
-                  <div className="aspect-video relative bg-white">
+                  <div className="bg-white flex justify-center w-full">
                     <img
                       src={meal.photo_url || "/placeholder.svg"}
                       alt={meal.description}
-                      className="w-full h-full object-contain"
+                      className="w-auto max-w-full"
                     />
                   </div>
                 )}
                 <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-medium">{meal.description}</h3>
-                      <div className="text-sm text-neutral-500">{getMealTypeLabel(meal.meal_type)}</div>
-                    </div>
-                    <div className="text-right text-sm text-neutral-500">
-                      <div>{formattedDate}</div>
-                      <div>{formattedTime}</div>
-                    </div>
+                  <div className="flex flex-col mb-2">
+                    <h3 className="font-medium text-xl">{meal.description}</h3>
+                    <div className="text-base font-medium text-teal-600 mt-1">{getMealTypeLabel(meal.meal_type)}</div>
+                    {mounted && (
+                      <div className="text-base text-neutral-500 mt-2 font-medium">
+                        {formattedDate} • {formattedTime}
+                      </div>
+                    )}
                   </div>
 
-                  {meal.notes && <div className="mt-2 text-sm text-neutral-600">{meal.notes}</div>}
+                  {meal.notes && <div className="mt-3 text-base text-neutral-600">{meal.notes}</div>}
                 </CardContent>
-                <CardFooter className="px-4 py-2 border-t bg-neutral-50 flex justify-between">
+                <CardFooter className="px-4 py-3 border-t bg-neutral-50 flex justify-between">
                   <Button
                     variant="ghost"
                     size="sm"

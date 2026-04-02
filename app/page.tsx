@@ -12,8 +12,11 @@ import { AlertCircle } from "lucide-react"
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState("logger")
   const [storageAvailable, setStorageAvailable] = useState(true)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    setMounted(true)
+
     // Check if localStorage is available
     setStorageAvailable(isLocalStorageAvailable())
 
@@ -28,6 +31,22 @@ export default function HomePage() {
 
   const handleTabChange = (value: string) => {
     setActiveTab(value)
+  }
+
+  if (!mounted) {
+    // Return a placeholder with minimal content to prevent hydration mismatch
+    return (
+      <div className="flex flex-col h-screen bg-neutral-50">
+        <header className="p-4 border-b bg-white">
+          <h1 className="text-xl font-medium text-center text-neutral-800">NutriApp</h1>
+        </header>
+        <main className="flex-1 p-4">
+          <div className="flex items-center justify-center h-full">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600"></div>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   if (!storageAvailable) {
